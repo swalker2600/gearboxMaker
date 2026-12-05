@@ -109,6 +109,8 @@ skin_t         = 3.2;           // skin_t: Closed outer skin of each case end, m
 boss_wall      = 4;             // boss_wall: Material around each bearing pocket in lightened areas, mm
 rib_w          = 4;             // rib_w: Width of the ribs in the case ends, mm
 spoke_w        = 8;             // spoke_w: Width of the spokes in the middle section, mm
+open_sides     = false;         // open_sides: true = remove the side walls of the case top and bottom except at the screws
+pillar_w       = 16;            // pillar_w: Width of each screw pillar left when open_sides is true, mm
 
 // Angle between successive shaft centers. 360/stage_count keeps the
 // input and output shafts aligned, which the hub layout depends on.
@@ -436,11 +438,13 @@ case_grip      = case_z1 - case_head_recess - mid_z0;  // case_grip: Screw lengt
 function bolt_angle(k) = -90 + (k + 0.5) * arc_step_deg;
 
 module case_checks() {
+    assert(!open_sides || pillar_w >= case_post_d + 1,
+           "pillar_w must be at least case_post_d + 1");
     assert(!lighten_ends || (skin_t >= 2 && skin_t < end_t - 2 && boss_wall >= 2.4),
            "Check skin_t and boss_wall");
     assert(seal_web >= 0.8 && seal_hole_d > shaft_d && seal_hole_d < seal_pocket_d - 2,
            "Check seal_web and seal_hole_d");
-    assert(case_wall >= lip_w + lip_clr + 1.2, "case_wall is too thin for the lip");
+    assert(case_wall >= lip_w + lip_clr + join_ovl + 0.6, "case_wall is too thin for the lip");
     assert(case_top_seat_t >= lip_h + lip_clr + 1,
            "case_top_seat_t is too thin above the lip recess");
     assert(case_head_recess >= head_h,
@@ -478,22 +482,56 @@ module bolt_holes(d = case_screw_d) {
                 cylinder(d = d, h = case_h + 2);
 }
 
+// Regions around the case screws that are kept when the sides are open.
+module pillar_zones(z0, z1) {
+    for (k = [0 : stage_count - 1])
+        rotate(bolt_angle(k))
+            translate([bolt_r - case_post_d, -pillar_w / 2, z0])
+                cube([case_r_out - bolt_r + case_post_d + 1, pillar_w, z1 - z0]);
+}
+
+// Limits its children to the screw areas when open_sides is true.
+module side_trim(z0, z1) {
+    if (open_sides)
+        intersection() {
+            union() children();
+            pillar_zones(z0 - 1, z1 + 1);
+        }
+    else
+        children();
+}
+
+// Side wall and screw posts of the case top or bottom.
+module sides(z0, z1) {
+    side_trim(z0, z1) {
+        wall(z0, z1);
+        posts(z0, z1);
+    }
+}
+
+// Overlaps used so that joined solids never meet only at a face or sliver.
+join_ovl  = 0.5;              // join_ovl: Depth that unioned case features sink into each other, mm
+lip_inset = 0.1;              // lip_inset: Lip inner face set back from the wall face, mm
+recess_in = 0.1;              // recess_in: Lip recess reach inside the wall face, mm
+
 // Locating lip, standing on the face at height z.
 module lip(z) {
     rotate_extrude($fn = 180)
-        polygon([[case_r_in, z - 0.01],
-                 [case_r_in + lip_w, z - 0.01],
+        // The 45 degree face runs on below z, so no corner of the profile
+        // lies exactly on the face that the lip is joined to.
+        polygon([[case_r_in + lip_inset, z - join_ovl],
+                 [case_r_in + lip_w + join_ovl, z - join_ovl],
                  [case_r_in + lip_w - lip_h, z + lip_h],
-                 [case_r_in, z + lip_h]]);
+                 [case_r_in + lip_inset, z + lip_h]]);
 }
 
 // Matching recess. Its 45 degree face prints without supports.
 module lip_recess(z) {
     rotate_extrude($fn = 180)
-        polygon([[case_r_in - 0.01, z - 0.01],
-                 [case_r_in + lip_w + lip_clr, z - 0.01],
+        polygon([[case_r_in - recess_in, z - join_ovl],
+                 [case_r_in + lip_w + lip_clr + join_ovl, z - join_ovl],
                  [case_r_in + lip_w - lip_h, z + lip_h + lip_clr],
-                 [case_r_in - 0.01, z + lip_h + lip_clr]]);
+                 [case_r_in - recess_in, z + lip_h + lip_clr]]);
 }
 
 // 608 pocket opening at face_z. dir = 1 goes up into the part, -1 down.
@@ -505,13 +543,13 @@ module bearing_pocket(shaft, face_z, dir, floor_t, through) {
 // Same pocket at any XY position p (also used by the test part).
 module pocket_at(p, face_z, dir, floor_t, through) {
     translate([p.x, p.y, face_z]) scale([1, 1, dir]) {
-        translate([0, 0, -0.01])
-            cylinder(d = pocket_d, h = bearing_w + 0.01, $fn = 180);
-        translate([0, 0, bearing_w - 0.01])
-            cylinder(d = race_relief_d, h = race_relief_h + 0.01);
+        translate([0, 0, -join_ovl])
+            cylinder(d = pocket_d, h = bearing_w + join_ovl, $fn = 180);
+        translate([0, 0, bearing_w - join_ovl])
+            cylinder(d = race_relief_d, h = race_relief_h + join_ovl);
         if (through) {
-            translate([0, 0, bearing_w])
-                cylinder(d = seal_hole_d, h = floor_t + 1);
+            translate([0, 0, bearing_w - join_ovl])
+                cylinder(d = seal_hole_d, h = floor_t + join_ovl + 1);
             translate([0, 0, bearing_w + floor_t - seal_w])
                 cylinder(d = seal_pocket_d, h = seal_w + 1, $fn = 180);
         }
@@ -541,7 +579,7 @@ module motor_holes() {
             translate([q.x, q.y, case_z0 - 1])
                 cylinder(d = motor_hole_d, h = bottom_t + 2);
             translate([q.x, q.y, plate_z0 - motor_cbore_depth])
-                cylinder(d = motor_cbore_d, h = motor_cbore_depth + 0.01);
+                cylinder(d = motor_cbore_d, h = motor_cbore_depth + join_ovl);
         }
 }
 
@@ -567,7 +605,7 @@ module floor_cavities(z0, h, motor) {
         linear_extrude(height = h)
             tidy2d()
                 difference() {
-                    circle(r = case_r_in, $fn = 180);
+                    circle(r = case_r_in - recess_in, $fn = 180);
                     for (j = [0 : stage_count - 1]) {
                         p = shaft_pos(j);  // p: XY position of shaft j
                         translate(p) circle(r = pocket_d / 2 + boss_wall);
@@ -594,7 +632,7 @@ function spoke_severed(k) =
     len([for (j = [1 : stage_count - 1],
               f = j == stage_count - 1 ? [shaft_features(j)[0]] : shaft_features(j))
              if (f[2] + middle_clr > mid_z0
-                 && (f[1] - middle_clr >= mid_z1 || f[2] + middle_clr >= mid_z1)
+                 && f[2] + middle_clr >= mid_z1 - 0.3   // Goes right through
                  && cuts_across(shaft_pos(j), f[0] + middle_clr,
                                 shaft_pos(stage_count), bolt_pos(k), spoke_w))
                  1]) > 0;
@@ -627,15 +665,14 @@ module case_bottom() {
     difference() {
         union() {
             disc(case_r_out, case_z0, plate_z0);
-            wall(plate_z0 - 0.01, mid_z0);
-            posts(plate_z0 - 0.01, mid_z0);
-            lip(mid_z0);
+            sides(plate_z0 - join_ovl, mid_z0);
+            side_trim(mid_z0 - join_ovl, mid_z0 + lip_h) lip(mid_z0);
         }
         // Shaft 0 is the input shaft and passes through.
         for (j = [0 : stage_count - 1])
             bearing_pocket(j, plate_z0, -1, bottom_t - bearing_w, j == 0);
         if (lighten_ends)
-            floor_cavities(case_z0 + skin_t, bottom_t - skin_t + 0.01, true);
+            floor_cavities(case_z0 + skin_t, bottom_t - skin_t + join_ovl, true);
         bolt_holes(case_tap_d);   // Screws self-tap into the bottom case.
         motor_holes();
         // Optional nut pockets.
@@ -667,8 +704,9 @@ module middle_cutouts() {
         features = shaft_features(j);  // features: rotating parts on shaft j
         for (f = j == stage_count - 1 ? [features[0]] : features)
             if (f[2] + middle_clr > mid_z0) {
-                top = f[1] - middle_clr < mid_z1  // top: upper end of this opening
-                          ? min(mid_z1 + lip_h + 1, f[2] + middle_clr)
+                // Stop inside the section or go right through, never at its top face.
+                top = f[2] + middle_clr < mid_z1 - 0.3
+                          ? f[2] + middle_clr
                           : mid_z1 + lip_h + 1;
                 translate([p.x, p.y, mid_z0 - 1])
                     cylinder(r = f[0] + middle_clr, h = top - mid_z0 + 1, $fn = 180);
@@ -696,12 +734,11 @@ module case_top() {
     case_checks();
     difference() {
         union() {
-            wall(mid_z1, plate_z1 + 0.01);
-            posts(mid_z1, plate_z1 + 0.01);
+            sides(mid_z1, plate_z1 + join_ovl);
             disc(case_r_out, plate_z1, case_z1);
         }
         if (lighten_ends)
-            floor_cavities(plate_z1 - 0.01, end_t - skin_t + 0.01, false);
+            floor_cavities(plate_z1 - join_ovl, end_t - skin_t + join_ovl, false);
         lip_recess(mid_z1);
         // The output shaft passes through.
         for (j = [1 : stage_count])

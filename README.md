@@ -34,7 +34,7 @@ spacer lengths, shaft lengths and screw lengths for your settings.
 - Three-part round case with 608 bearing pockets and 8 x 14 x 6 shaft seals
 - Motor mounting holes around the input shaft
 - Optional pre-cut idler shaft length (`shaft_length = 100.3` for 100 mm shafts)
-- Optional material saving in the middle section and case ends
+- Optional material saving: spoked middle section, ribbed case ends (`lighten_ends`) and open case sides (`open_sides`)
 
 ## Hardware for the default settings
 
