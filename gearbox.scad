@@ -6,7 +6,7 @@ include <BOSL2/std.scad>
 include <BOSL2/gears.scad>
 
 // ---------------- Configuration ----------------
-part = "case_bottom";            // part: What to generate: "assembly", "print" (gears), "case" (all three), "case_bottom", "case_middle", "case_top", "test"
+part = "case";            // part: What to generate: "assembly", "print" (gears), "case" (all three), "case_bottom", "case_middle", "case_top", "test"
 show_case = true;             // show_case: Show the translucent case in the assembly view
 
 stage_count = 5;              // stage_count: Number of gear meshes (reduction stages); shafts = stage_count + 1
@@ -47,7 +47,7 @@ motor_seat_t     = 2.4;       // motor_seat_t: Minimum material between screw he
 standoff_d = 12;              // standoff_d: Outside diameter of the axial spacers, mm
 end_clear  = 1.4;             // end_clear: Gap from the outermost gear faces to each case end, mm
 end_play   = 0.3;             // end_play: Total axial play of each intermediate gear stack, mm
-shaft_length = 0;             // shaft_length: Length to design for on the idler shafts, mm (100.3 for pre-cut 100 mm shafts); 0 = shortest
+shaft_length = 100.3;             // shaft_length: Length to design for on the idler shafts, mm (100.3 for pre-cut 100 mm shafts); 0 = shortest
 
 // ---------------- Split clamp hubs ----------------
 // Only the input pinion (hub on top) and output gear (hub on bottom).
@@ -81,7 +81,7 @@ seat_y        = 2.8;          // seat_y: Distance from hub split plane to screw 
 // ---------------- Case ----------------
 case_wall      = 4.8;         // case_wall: Case side wall, and floor outside the end bearing pockets, mm
 bearing_od     = 22;          // bearing_od: Bearing outside diameter (608), mm
-bearing_fit    = 0.15;        // bearing_fit: Clearance added to the bearing pocket diameter, mm
+bearing_fit    = 0.1;        // bearing_fit: Clearance added to the bearing pocket diameter, mm
 race_relief_d  = 16;            // race_relief_d: Relief diameter behind the bearings, mm
 race_relief_h  = 0.5;         // race_relief_h: Relief depth behind blind bearing pockets, mm
 // Rotary shaft seals (8 x 14 x 6) pressed in from outside at the two shaft exits.
@@ -104,12 +104,12 @@ case_post_d    = 9;           // case_post_d: Diameter of the case screw posts, 
 // Material saving. The middle section saves filament at any infill. Ribbed ends
 // add cavity walls, so they only save much at about 40% infill or more.
 lighten_middle = true;          // lighten_middle: true = spoked middle section with windows
-lighten_ends   = false;         // lighten_ends: true = ribbed cavities in the top and bottom floors
+lighten_ends   = true;         // lighten_ends: true = ribbed cavities in the top and bottom floors
 skin_t         = 3.2;           // skin_t: Closed outer skin of each case end, mm
 boss_wall      = 4;             // boss_wall: Material around each bearing pocket in lightened areas, mm
 rib_w          = 4;             // rib_w: Width of the ribs in the case ends, mm
 spoke_w        = 8;             // spoke_w: Width of the spokes in the middle section, mm
-open_sides     = false;         // open_sides: true = remove the side walls of the case top and bottom except at the screws
+open_sides     = true;         // open_sides: true = remove the side walls of the case top and bottom except at the screws
 pillar_w       = 16;            // pillar_w: Width of each screw pillar left when open_sides is true, mm
 
 // Angle between successive shaft centers. 360/stage_count keeps the
