@@ -582,6 +582,23 @@ module floor_cavities(z0, h, motor) {
                 }
 }
 
+// true if a round opening (center c, radius r) cuts across the whole width w
+// of a spoke running from a to b.
+function cuts_across(c, r, a, b, w) =
+    let(d = b - a, u = ((c - a) * d) / (d * d))
+    u > 0 && u < 1 && norm(c - a - u * d) + w / 2 <= r;
+
+// true if a gear opening that goes right through the middle section cuts the
+// spoke to case screw k in two.
+function spoke_severed(k) =
+    len([for (j = [1 : stage_count - 1],
+              f = j == stage_count - 1 ? [shaft_features(j)[0]] : shaft_features(j))
+             if (f[2] + middle_clr > mid_z0
+                 && (f[1] - middle_clr >= mid_z1 || f[2] + middle_clr >= mid_z1)
+                 && cuts_across(shaft_pos(j), f[0] + middle_clr,
+                                shaft_pos(stage_count), bolt_pos(k), spoke_w))
+                 1]) > 0;
+
 // Windows through the middle section. What remains: the outer ring, screw
 // bosses, the output bearing boss and spokes from it to the ring and screws.
 module middle_windows() {
@@ -595,7 +612,8 @@ module middle_windows() {
                     rib2d(out, out * (case_r_in + 1) / arc_radius, spoke_w);
                     for (k = [0 : stage_count - 1]) {
                         translate(bolt_pos(k)) circle(d = case_post_d + 3);
-                        rib2d(out, bolt_pos(k), spoke_w);
+                        if (!spoke_severed(k))  // A cut spoke carries nothing
+                            rib2d(out, bolt_pos(k), spoke_w);
                     }
                     // Rings that carry the spokes around the nearby spacer holes.
                     for (j = [1, stage_count - 1])
