@@ -6,8 +6,8 @@ include <BOSL2/std.scad>
 include <BOSL2/gears.scad>
 
 // ---------------- Configuration ----------------
-part = "case";            // part: What to generate: "assembly", "print" (gears), "case" (all three), "case_bottom", "case_middle", "case_top", "test"
-show_case = true;             // show_case: Show the translucent case in the assembly view
+part = "assembly";            // part: What to generate: "assembly", "print" (gears), "case" (all three), "case_bottom", "case_middle", "case_top", "test"
+show_case = false;             // show_case: Show the translucent case in the assembly view
 
 stage_count = 5;              // stage_count: Number of gear meshes (reduction stages); shafts = stage_count + 1
 
@@ -47,7 +47,7 @@ motor_seat_t     = 2.4;       // motor_seat_t: Minimum material between screw he
 standoff_d = 12;              // standoff_d: Outside diameter of the axial spacers, mm
 end_clear  = 1.4;             // end_clear: Gap from the outermost gear faces to each case end, mm
 end_play   = 0.3;             // end_play: Total axial play of each intermediate gear stack, mm
-shaft_length = 100.3;             // shaft_length: Length to design for on the idler shafts, mm (100.3 for pre-cut 100 mm shafts); 0 = shortest
+shaft_length = 0;             // shaft_length: Length to design for on the idler shafts, mm (100.3 for pre-cut 100 mm shafts); 0 = shortest
 
 // ---------------- Split clamp hubs ----------------
 // Only the input pinion (hub on top) and output gear (hub on bottom).
@@ -812,6 +812,17 @@ module test_part() {
 
 // ---------------- Case print layout ----------------
 case_print_gap = 5;           // case_print_gap: Space between case parts in the "case" layout, mm
+bed_size       = 325;         // bed_size: Print bed width and depth, mm; the "case" layout warns if it does not fit
+
+// The three parts sit in a triangle, evenly spaced around a circle.
+case_ring_r = (case_od + case_print_gap) / sqrt(3);  // case_ring_r: Layout center to each case part center, mm
+case_layout_w = sqrt(3) * case_ring_r + case_od;  // case_layout_w: Width of the "case" layout, mm
+case_layout_d = 1.5 * case_ring_r + case_od;  // case_layout_d: Depth of the "case" layout, mm
+
+// Center of case part k (0 = bottom, 1 = middle, 2 = top), with the whole
+// layout centered on the origin.
+function case_layout_pos(k) =
+    case_ring_r * [cos(90 + 120 * k), sin(90 + 120 * k)] - [0, case_ring_r / 4];
 
 // Each case part in its printing orientation, sitting on z = 0.
 module print_case_bottom() { translate([0, 0, -case_z0]) case_bottom(); }
@@ -820,10 +831,13 @@ module print_case_middle() { translate([0, 0, -mid_z0]) case_middle(); }
 module print_case_top() { translate([0, 0, case_z1]) rotate([180, 0, 0]) case_top(); }
 
 module case_layout() {
-    step = case_od + case_print_gap;  // step: Center-to-center spacing of the case parts
-    print_case_bottom();
-    translate([step, 0, 0]) print_case_middle();
-    translate([2 * step, 0, 0]) print_case_top();
+    echo(str("Case layout footprint: ", case_layout_w, " x ", case_layout_d, " mm"));
+    if (max(case_layout_w, case_layout_d) > bed_size)
+        echo(str("WARNING: case layout is larger than the ", bed_size,
+                 " mm bed; print the parts one at a time"));
+    translate(case_layout_pos(0)) print_case_bottom();
+    translate(case_layout_pos(1)) print_case_middle();
+    translate(case_layout_pos(2)) print_case_top();
 }
 
 // ---------------- Print layout ----------------
