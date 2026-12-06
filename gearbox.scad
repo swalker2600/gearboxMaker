@@ -5,9 +5,59 @@
 include <BOSL2/std.scad>
 include <BOSL2/gears.scad>
 
+/*
+directions for assembly:
+    Get all the brearings pressed in.  They should fit snug so the won't fall out while
+    you are putting it together.  If your pockets are oversized a dab of CA glue can help.
+    
+    Start at the bottom.  The case half with the four motor mount holes is the bottom. Mount
+    up the motor first, then the motor pinon gear.The gear with the longest attached spacer 
+    is the first gear after the motor pinon.  The gears go in order with the longest attached spacer first and the shortest next to last (the output shaft gear is last).  Looking 
+    from the top, it's on the right side of the motor shaft pinion.  
+    
+    Each gear pair has an attached spacer on top and a seperate spacer on bottom.  The longest 
+    attached spacer goes with shortest seperate spacer.  Then next longest attached spacer goes 
+    with the next shortest spacer, and so on.  Check each gear to make sure they will slide over 
+    the 8mm shafts.  If not, just run a 8mm drill bit through them.
+    
+    The easiest way I found was to push the 8mm shafts into each gear and spacer to hold them 
+    together.  Don't push the shaft past the spacer.  Leave if flush to the bottom (see pictures)
+    so that the gear pair an slide in sideways and mesh with the previous gear.  Once the gear
+    is in place then push down on the shaft and as it goes into the bottom bearing hole it 
+    will "click" into place.  Go on the the next gear pair and do the same.  Before the last
+    gear pair you have to place the middle case plate on.  That gear goes on just the same as the
+    others.  Flush up the shaft to the end of the spacer, get it into place (on top of the 
+    center case plate) and pop the shaft down.  The last gear is the output shaft single gear
+    put it in place, push the shaft down and tighen up the M3 screws onto the shaft.  Crank them
+    down good as all the strees goes here.  I plan on adding support for a bolt on metal hub 
+    for this output gear, but I don't have the hubs yet and this two part shaft clamp works
+    pretty well so far.  Spin the motor pinion as you go to make sure everything spins freely.
+    If it doesn't spin freely fix the problem.  Don't force plastic gears.  It should spin easily
+    and without any "bumps" in the gearworks.
+    
+    Then it's a matter of putting the top case on and running some M3x25 screws down into it.  To
+    be honest it was a lot easier than I though it was going to be.  It took 5-10mins at most.
+    I printed my case without side walls (open_sides=true) so that made tighening the shaft hubs 
+    easy.  With side walls it would be a pain
+    
+    I used one 400mm linear rod to make the shafts.  I cut it up into 4 x 82mm pieces and that
+    left me one ~70 shaft, which I used for the ouput shaft.  I cut the shafts with an abrasive
+    cutoff wheel (1/16" thick wheel) in my angle grinder.  I have a carbide tiped cold cutting 
+    saw, but hardened rods are hard on the blade.  I then stuck the 82mm shafts into my drill
+    like a bit and slowly spun them as I pushed the rod against the spinning angle grider in the other hand.  It was a standard dual wielding welder move.  It chamfered them nicely and
+    I checked each one as I did them to make sure they would slide into a bearing.  Take your
+    time with this step.  They whole thing went together in 5 mins because all the parts were 
+    prepped correctly.
+    
+    The finished gearbox ran smoothly and quietly.  Herringbone gears make less noise than spur 
+    gears and since we are 3d printing them they cost the same.  If you really want spur gears just set the helix angle to 0 (config option ha=0).
+    
+  
+*/
+
 // ---------------- Configuration ----------------
-part = "assembly";            // part: What to generate: "assembly", "print" (gears), "case" (all three), "case_bottom", "case_middle", "case_top", "test"
-show_case = false;             // show_case: Show the translucent case in the assembly view
+part = "mount";            // part: What to generate: "assembly", "print" (gears), "case" (all three), "case_bottom", "case_middle", "case_top", "test", "mount", "mount_assembly"
+show_case = true;             // show_case: Show the translucent case in the assembly view
 
 stage_count = 5;              // stage_count: Number of gear meshes (reduction stages); shafts = stage_count + 1
 
@@ -108,8 +158,43 @@ skin_t         = 3.2;           // skin_t: Closed outer skin of each case end, m
 boss_wall      = 4;             // boss_wall: Material around each bearing pocket in lightened areas, mm
 rib_w          = 4;             // rib_w: Width of the ribs in the case ends, mm
 spoke_w        = 8;             // spoke_w: Width of the spokes in the middle section, mm
-open_sides     = true;         // open_sides: true = remove the side walls of the case top and bottom except at the screws
+open_sides     = false;         // open_sides: true = remove the side walls of the case top and bottom except at the screws
 pillar_w       = 16;            // pillar_w: Width of each screw pillar left when open_sides is true, mm
+// Driver holes in the side walls, lined up with the hub screws, so the shaft
+// clamps can be tightened with the case closed. Turn the shaft until the hub
+// screws face the holes.
+hub_access_holes  = true;       // hub_access_holes: true = holes in the case top and bottom side walls for the hub screws
+hub_access_hole_d = 6;          // hub_access_hole_d: Diameter of the hub screw access holes, mm
+
+// ---------------- Gearbox mount ----------------
+// A split ring that clamps around the case, on a pedestal with a base plate
+// that screws to a board. The gearbox axis lies along Y; the motor face sits
+// mount_y0 in front of the ring. Two M5 bolts and nuts close the ring.
+mount_shaft_h    = 50.5;        // mount_shaft_h: Height of the output shaft center above the board, mm (50.5 matches the shaft height of peristaltic-pump-v3)
+mount_shaft_dir  = 270;         // mount_shaft_dir: Direction of the output shaft from the case center, seen from the output end; 270 = straight down, 0 or 180 = to the side, degrees
+mount_fit_clr    = 0.3;         // mount_fit_clr: Radial clearance between the case and the ring, mm
+mount_wall       = 1.6;           // mount_wall: Ring wall thickness, mm
+mount_clamp_len  = 0;           // mount_clamp_len: Ring length along the gearbox axis, mm; 0 = case height - 20 mm, centered on the case (covers the open side windows)
+mount_y0         = 6;           // mount_y0: Distance from the motor face of the case to the ring, mm; used only when mount_clamp_len is not 0
+mount_slot_w     = 2;           // mount_slot_w: Width of the clamp slot in the ring, mm
+mount_ear_t      = 12;          // mount_ear_t: Thickness of each clamp ear, either side of the slot, mm
+mount_ear_above  = 12;          // mount_ear_above: Clamp ear height above the ring, mm
+mount_bolt_z_off = 5;           // mount_bolt_z_off: Clamp bolt center above the ring, mm
+mount_bolt_inset = 10;          // mount_bolt_inset: Clamp bolt distance from the ring ends, mm
+mount_bolt_d     = 5.5;         // mount_bolt_d: Clamp bolt clearance hole (M5), mm
+mount_head_d     = 9.5;         // mount_head_d: Clamp bolt head counterbore diameter, mm
+mount_head_h     = 5.5;         // mount_head_h: Clamp bolt head counterbore depth, mm
+mount_nut_af     = 8.2;         // mount_nut_af: Clamp nut trap width across flats (M5), mm
+mount_nut_h      = 4.5;         // mount_nut_h: Clamp nut trap depth, mm
+mount_base_t     = 4.8;           // mount_base_t: Base plate thickness, mm
+mount_flange     = 20;          // mount_flange: Base plate width beyond the ring on each side, mm
+mount_web        = 4.8;           // mount_web: Pedestal side wall thickness, mm
+mount_wood_d     = 4.5;         // mount_wood_d: Wood screw clearance hole, mm
+mount_wood_head  = 9;           // mount_wood_head: Wood screw countersink diameter, mm
+mount_lighten    = true;        // mount_lighten: true = hollow pedestal with diamond windows (prints without supports standing on end)
+mount_rib        = 4.8;         // mount_rib: Width of the material left between and around the diamond windows, mm
+mount_window     = 24;          // mount_window: Largest diamond window, point to point, mm
+mount_wood_inset = 8;           // mount_wood_inset: Wood screw distance from the ends of the base, mm
 
 // Angle between successive shaft centers. 360/stage_count keeps the
 // input and output shafts aligned, which the hub layout depends on.
@@ -122,7 +207,7 @@ assert(stage_count >= 3, "stage_count must be at least 3");
 assert(pinion_teeth >= 8 && driven_teeth >= 8,
        "Tooth counts must be at least 8");
 assert(m > 0 && fw > 0, "Module and face width must be positive");
-assert(ha > 0 && ha < 45, "ha must be between 0 and 45 degrees");
+assert(ha >= 0 && ha < 45, "ha must be between 0 and 45 degrees");
 
 assert(bearing_space >= 0 && neck_h >= 0 && hub_split > 0 && hub_split < 2 * seat_y,
        "Invalid bearing_space or hub_split");
@@ -680,6 +765,7 @@ module case_bottom() {
             floor_cavities(case_z0 + skin_t, bottom_t - skin_t + join_ovl, true);
         bolt_holes(case_tap_d);   // Screws self-tap into the bottom case.
         motor_holes();
+        hub_access(0, input_hub_z);
         // Optional nut pockets.
         if (case_nut_recess > 0)
             for (k = [0 : stage_count - 1])
@@ -749,6 +835,7 @@ module case_top() {
         for (j = [1 : stage_count])
             bearing_pocket(j, plate_z1, 1, end_t - bearing_w, j == stage_count);
         bolt_holes();
+        hub_access(stage_count, stage_z(stage_count - 1) - hub_h);
         // Screw head counterbores.
         for (k = [0 : stage_count - 1])
             rotate(bolt_angle(k))
@@ -756,6 +843,184 @@ module case_top() {
                     cylinder(d = case_cbore_d, h = case_head_recess + 1);
     }
 }
+
+// Driver holes from outside the case to the screw heads of the clamp hub on
+// shaft (bottom of the hub at z). They follow the hub screws, which face away
+// from the arc center.
+module hub_access(shaft, z) {
+    if (hub_access_holes) {
+        p = shaft_pos(shaft);  // p: XY position of the hub
+        for (x = [-screw_x, screw_x], k = [0 : screw_rows - 1])
+            translate([p.x, p.y, z + screw_z(k)]) rotate(hub_angle(shaft))
+                translate([x, -seat_y, 0]) rotate([90, 0, 0])
+                    cylinder(d = hub_access_hole_d, h = 2 * case_r_out, $fn = 48);
+    }
+}
+
+// ---------------- Gearbox mount ----------------
+mount_len    = mount_clamp_len > 0 ? mount_clamp_len : case_h - 20;  // mount_len: Ring length in use, mm
+mount_y      = mount_clamp_len > 0 ? mount_y0 : (case_h - mount_len) / 2;  // mount_y: Distance from the motor face of the case to the ring in use, mm
+mount_r_in   = case_r_out + mount_fit_clr;  // mount_r_in: Ring bore radius, mm
+mount_r_out  = mount_r_in + mount_wall;  // mount_r_out: Ring outside radius, mm
+// Output shaft position: arc_radius from the case center, in mount_shaft_dir.
+mount_center_z = mount_shaft_h - arc_radius * sin(mount_shaft_dir);  // mount_center_z: Height of the case axis above the board, mm
+mount_ear_w  = 2 * mount_ear_t + mount_slot_w;  // mount_ear_w: Width across both clamp ears, mm
+mount_bolt_z = mount_center_z + mount_r_out + mount_bolt_z_off;  // mount_bolt_z: Height of the clamp bolts, mm
+mount_base_w = 2 * (mount_r_out + mount_flange);  // mount_base_w: Base plate width, mm
+// Turns the case about its axis so the output shaft points along mount_shaft_dir.
+mount_spin   = 90 - mount_shaft_dir;  // mount_spin: Case rotation about its own axis in the mount, degrees
+
+module mount_checks() {
+    assert(mount_center_z - mount_r_out >= mount_base_t + 2,
+           "Mount ring hits the base; raise mount_shaft_h or reduce mount_wall");
+    assert(mount_bolt_z - mount_bolt_d / 2 > mount_center_z + mount_r_out,
+           "Mount clamp bolts cut into the ring; increase mount_bolt_z_off");
+    assert(mount_bolt_z + mount_head_d / 2 < mount_center_z + mount_r_out + mount_ear_above - 1,
+           "Mount bolt head breaks out of the ear top; increase mount_ear_above");
+    assert(mount_y >= 0 && mount_y + mount_len <= case_h,
+           "Mount ring runs past the end of the case; reduce mount_clamp_len or mount_y0");
+    assert(mount_shaft_h - arc_radius * sin(mount_shaft_dir) > 0, "Check mount_shaft_h");
+}
+
+
+// Built with the board at z = 0 and the ring from y = 0 to mount_len.
+module mount() {
+    mount_checks();
+    rc = mount_center_z;  // rc: case axis height
+    difference() {
+        union() {
+            // Base plate.
+            translate([-mount_base_w / 2, 0, 0])
+                cube([mount_base_w, mount_len, mount_base_t]);
+
+            if (mount_lighten) {
+                // Side walls and a center rib, all running the full length,
+                // so the spaces between them print as open vertical tunnels.
+                for (x = [-mount_r_out, mount_r_out - mount_web, -mount_web / 2])
+                    translate([x, 0, 0]) cube([mount_web, mount_len, rc]);
+            } else
+                // Solid pedestal with a lightening tunnel.
+                difference() {
+                    translate([-mount_r_out, 0, 0]) cube([2 * mount_r_out, mount_len, rc]);
+                    translate([-(mount_r_out - mount_web), -1, mount_base_t])
+                        cube([2 * (mount_r_out - mount_web), mount_len + 2,
+                              rc - mount_r_out - mount_base_t]);
+                }
+
+            // Ring.
+            translate([0, 0, rc]) rotate([-90, 0, 0])
+                cylinder(r = mount_r_out, h = mount_len, $fn = 180);
+
+            // Clamp ears.
+            translate([-mount_ear_w / 2, 0, rc + mount_r_in - 2])
+                cube([mount_ear_w, mount_len, mount_r_out - mount_r_in + 2 + mount_ear_above]);
+        }
+
+        // Bore.
+        translate([0, -1, rc]) rotate([-90, 0, 0])
+            cylinder(r = mount_r_in, h = mount_len + 2, $fn = 180);
+
+        if (mount_lighten) mount_windows();
+
+        // Clamp slot.
+        translate([-mount_slot_w / 2, -1, rc])
+            cube([mount_slot_w, mount_len + 2, mount_r_out + mount_ear_above + 1]);
+
+        // M5 clamp bolts: head counterbore on -X, nut trap on +X.
+        for (yb = [mount_bolt_inset, mount_len - mount_bolt_inset])
+            translate([0, yb, mount_bolt_z]) {
+                rotate([0, 90, 0])
+                    cylinder(d = mount_bolt_d, h = mount_ear_w + 2, center = true, $fn = 32);
+                translate([-mount_ear_w / 2 - 1, 0, 0]) rotate([0, 90, 0])
+                    cylinder(d = mount_head_d, h = mount_head_h + 1, $fn = 32);
+                translate([mount_ear_w / 2 - mount_nut_h, 0, 0]) rotate([0, 90, 0])
+                    cylinder(d = mount_nut_af / cos(30), h = mount_nut_h + 1, $fn = 6);
+            }
+
+        // Countersunk wood screws.
+        for (sx = [-1, 1], sy = [mount_wood_inset, mount_len - mount_wood_inset])
+            translate([sx * (mount_r_out + mount_flange / 2), sy, 0]) {
+                down(1) cylinder(d = mount_wood_d, h = mount_base_t + 2, $fn = 24);
+                translate([0, 0, mount_base_t - (mount_wood_head - mount_wood_d) / 2])
+                    cylinder(d1 = mount_wood_d, d2 = mount_wood_head,
+                             h = (mount_wood_head - mount_wood_d) / 2 + 0.01, $fn = 32);
+                up(mount_base_t) cylinder(d = mount_wood_head, h = 1, $fn = 32);
+            }
+            
+
+    }
+}
+
+// Diamond windows in a diagonal grid (two square grids offset by half a
+// pitch), filling the rectangle x0..x1, y0..y1 and cut h deep along Z. Every
+// edge is at 45 degrees, so they print without supports in any upright
+// orientation. a is the half-diagonal of each diamond; mount_rib is left
+// between neighbors, measured square to their edges.
+module diagrid(x0, x1, y0, y1, a, h) {
+    p = 2 * a + mount_rib * sqrt(2);      // Pitch of each square grid
+    nx = floor((x1 - x0 - 2 * a) / p * 2);  // Half-pitch steps that fit
+    ny = floor((y1 - y0 - 2 * a) / p * 2);
+    if (a >= 2.5 && nx >= 0 && ny >= 0)
+        translate([(x0 + x1 - nx * p / 2) / 2, (y0 + y1 - ny * p / 2) / 2, 0])
+            for (i = [0 : nx], j = [0 : ny])
+                if ((i + j) % 2 == 0)
+                    translate([i * p / 2, j * p / 2, 0])
+                        linear_extrude(height = h, center = true)
+                            polygon([[a, 0], [0, a], [-a, 0], [0, -a]]);
+}
+
+// The largest window half-diagonal up to mount_window / 2 that fits a span.
+function window_a(span) = min(mount_window / 2, span / 2);
+
+// Windows in the side walls and the base plate.
+module mount_windows() {
+    rc = mount_center_z;
+    y0 = mount_rib;
+    y1 = mount_len - mount_rib;
+    // Side walls: from above the base to where the wall meets the ring.
+    wz0 = mount_base_t + mount_rib;
+    wz1 = rc - sqrt(pow(mount_r_in, 2) - pow(mount_r_out - mount_web, 2)) - mount_rib;
+    for (sx = [-1, 1])
+        translate([sx * (mount_r_out - mount_web / 2), 0, 0])
+            multmatrix([[0, 0, 1, 0], [0, 1, 0, 0], [1, 0, 0, 0]])  // X <-> Z
+                diagrid(wz0, wz1, y0, y1, window_a(wz1 - wz0), mount_web + 2);
+    // Base plate, between each side wall and the center rib.
+    bx0 = mount_web / 2 + mount_rib;
+    bx1 = mount_r_out - mount_web - mount_rib;
+    for (m = [0, 1]) mirror([m, 0, 0])
+        translate([0, 0, mount_base_t / 2])
+            diagrid(bx0, bx1, y0, y1, window_a(bx1 - bx0), mount_base_t + 2);
+    // Flanges, between the wood screws.
+    fy0 = mount_wood_inset + mount_wood_head / 2 + mount_rib;
+    fx0 = mount_r_out + mount_rib;
+    fx1 = mount_r_out + mount_flange - mount_rib;
+    for (m = [0, 1]) mirror([m, 0, 0])
+        translate([0, 0, mount_base_t / 2])
+            diagrid(fx0, fx1, fy0, mount_len - fy0, window_a(fx1 - fx0), mount_base_t + 2);
+}
+
+// Places gearbox geometry (built in gearbox coordinates) in the mount.
+module in_mount() {
+    translate([0, -mount_y, mount_center_z]) rotate([-90, 0, 0])
+        rotate(mount_spin) translate([0, 0, -case_z0]) children();
+}
+
+module mount_assembly() {
+    color("SteelBlue") mount();
+    in_mount() {
+        gear_train();
+        color([0.7, 0.7, 0.7, 0.35]) { case_bottom(); case_middle(); case_top(); }
+        // Output shaft.
+        color("silver") translate([shaft_pos(stage_count).x, shaft_pos(stage_count).y, mid_z1 - bearing_w])
+            cylinder(d = shaft_d, h = case_z1 - mid_z1 + bearing_w + 25);
+    }
+    // Board.
+    %translate([-mount_base_w / 2 - 20, -mount_y - 20, -18])
+        cube([mount_base_w + 40, case_h + 40, 18]);
+}
+
+// Stands on one end so the bore is vertical and needs no supports.
+module print_mount() { rotate([90, 0, 0]) mount(); }
 
 // ---------------- Fit test pieces ----------------
 // Small pieces built from the same modules and settings as the real parts.
@@ -925,6 +1190,9 @@ echo(str("Thread length in the bottom case with M3x", case_screw_std, ": ",
          case_screw_std - case_grip, " mm"));
 echo(str("Case hardware: ", stage_count, " x M3 socket head screws, ",
          2 * stage_count + 1, " x 608 bearings"));
+echo(str("Mount: output shaft ", mount_shaft_h, " mm above the board, case axis ",
+         mount_center_z, " mm, ring bore ", 2 * mount_r_in, " mm, base ",
+         mount_base_w, " x ", mount_len, " mm"));
 echo(str("Largest bearing OD clear of the nearby driven gear (0.5 mm gap): ",
          2 * (cd - driven_outer_r - 0.5), " mm"));
 
@@ -949,5 +1217,9 @@ else if (part == "case_middle")
     print_case_middle();
 else if (part == "case_top")
     print_case_top();
+else if (part == "mount")
+    print_mount();
+else if (part == "mount_assembly")
+    mount_assembly();
 else
     assert(false, "Unknown part name");
