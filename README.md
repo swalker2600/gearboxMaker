@@ -22,6 +22,8 @@ Open `gearbox.scad`, set `part`, render and export.
 | `"case"` | All three case parts in a row |
 | `"case_bottom"`, `"case_middle"`, `"case_top"` | One case part |
 | `"test"` | Fit test pieces: bores, bearing and seal pockets, screw holes, case lip |
+| `"mount"` | Gearbox mount, standing on end for printing |
+| `"mount_assembly"` | Preview of the gearbox in its mount on a board |
 
 Every setting has a comment label in the file. The OpenSCAD console lists
 spacer lengths, shaft lengths and screw lengths for your settings.
@@ -35,6 +37,8 @@ spacer lengths, shaft lengths and screw lengths for your settings.
 - Motor mounting holes around the input shaft
 - Optional pre-cut idler shaft length (`shaft_length = 100.3` for 100 mm shafts)
 - Optional material saving: spoked middle section, ribbed case ends (`lighten_ends`) and open case sides (`open_sides`)
+- 6 mm driver holes in the case top and bottom side walls, lined up with the hub screws, so the shaft clamps can be tightened with the sides closed (`hub_access_holes`, `hub_access_hole_d`)
+- Clamp-ring mount that screws to a board, sized from the case diameter and shaft position (`mount_*` settings)
 
 ## Hardware for the default settings
 
@@ -50,20 +54,133 @@ case 120 mm diameter x 98.2 mm).
 | M3 x 8 socket head screws and nuts (hubs) | 8 each |
 | M3 x 25 or x 30 socket head screws (case, self-tapping into the bottom) | 5 |
 | M5 socket head screws (motor; 9.5 mm plus thread depth in the motor) | 4 |
+| M5 x 20 socket head screws and nuts (mount clamp) | 2 each |
+| Countersunk wood screws, 4 mm (mount to board) | 4 |
 
 The input shaft is the motor shaft. It needs 28.7 mm from the mounting face to
 reach the input hub and 44.4 mm to fill it. It should be round where it passes
 through the seal.
 
-## Assembly order
+## Build guide
 
-Herringbone teeth cannot slide together lengthwise.
+Get all the bearings pressed in. They should fit snugly so they won't fall out
+while you put it together. If your pockets are oversized, a dab of CA glue can help.
 
-1. Press in the bearings and seals. Bolt the motor to the case bottom.
-2. Clamp the input pinion hub. Mesh the pinion and intermediate gears 1-3 as a group, with their bottom sleeves, in the case bottom.
-3. Lower the middle section over them, with sleeve 4 in its hole.
-4. Mesh intermediate gear 4 with the output gear and bring them in from above.
-5. Push the shafts through, clamp the output hub, add the case top and fit the screws.
+Start at the bottom. The case half with the four motor mount holes is the
+bottom. Mount the motor first, then the motor pinion gear. The gear with the
+longest attached spacer is the first gear after the motor pinion. The gears go
+in order, from the longest attached spacer to the shortest next to last (the
+output shaft gear is last). Looking from the top, the first one is on the right
+side of the motor shaft pinion.
+
+Each gear pair has an attached spacer on top and a separate spacer on the
+bottom. The longest attached spacer goes with the shortest separate spacer, the
+next longest attached spacer with the next shortest separate spacer, and so on.
+Check that each gear slides over the 8 mm shafts. If not, run an 8 mm drill bit
+through it.
+
+The easiest way I found was to push the 8 mm shafts into each gear and spacer
+to hold them together. Don't push the shaft past the spacer; leave it flush
+with the bottom (see the pictures) so the gear pair can slide in sideways and
+mesh with the previous gear. Once the gear is in place, push down on the shaft;
+as it goes into the bottom bearing it will "click" into place. Go on to the
+next gear pair and do the same.
+
+Before the last gear pair, put the middle case plate on. That gear goes on just
+like the others: shaft flush with the end of the spacer, get it into place on
+top of the middle plate, and pop the shaft down. The last gear is the single
+output shaft gear. Put it in place, push the shaft down and tighten the M3
+screws onto the shaft. Crank them down well, as all the stress goes here. (I
+plan to add support for a bolt-on metal hub for this output gear, but the
+two-part shaft clamp works well so far.)
+
+Spin the motor pinion as you go to make sure everything turns freely. If it
+doesn't, fix the problem. Don't force plastic gears. It should spin easily and
+without any "bumps" in the gear train.
+
+Then put the top case on and run the M3 x 25 screws down into it. It went
+together much more easily than I expected, in 5-10 minutes, because all the
+parts were prepped correctly.
+
+I printed my case with `open_sides = true`, which makes the hub screws easy to
+reach. With closed sides, turn the shaft until the hub screws line up with the
+6 mm access holes in the side wall and reach them with a long 2.5 mm hex driver.
+
+### Shafts
+
+I made the shafts from one 400 mm linear rod: four 82 mm pieces, plus about
+70 mm left over for the output shaft. I cut them with a 1/16" abrasive cutoff
+wheel in an angle grinder (hardened rod is hard on a carbide cold saw blade).
+To chamfer the ends, I chucked each shaft in a drill, spun it slowly and pushed
+it against the spinning angle grinder in my other hand. Check each one slides
+into a bearing as you go, and take your time with this step.
+
+The finished gearbox runs smoothly and quietly. Herringbone gears make less
+noise than spur gears, and printed ones cost the same. If you want spur gears,
+set the helix angle to 0 (`ha = 0`).
+
+### Mount
+
+`part = "mount"` makes a split clamp ring that slides over the case and screws
+to a board with four countersunk wood screws. Two M5 bolts and nuts close the
+ring. The ring bore comes from the case diameter, and `mount_shaft_h` sets the
+height of the output shaft above the board. `mount_shaft_dir` sets which way the
+output shaft is offset from the case center (270 = straight down). The hub
+screw access holes face the same way as the output shaft, so with the default
+they point into the pedestal: tighten the hubs before clamping the gearbox in,
+or loosen the two M5 bolts and slide it out.
+
+With `mount_lighten = true` the pedestal is two side walls and a center rib
+instead of a solid block, and the walls, base and flanges have 45 degree
+diamond windows (`mount_window`, `mount_rib`). Printed standing on end, every
+opening has a point at the top, so the mount needs no supports.
+
+## Photos
+
+![](images/IMG_20261206_082708_809.jpg)
+*Caption*
+
+![](images/IMG_20261206_082722_569.jpg)
+*Caption*
+
+![](images/IMG_20261206_082737_631.jpg)
+*Caption*
+
+![](images/IMG_20261206_085728_493.jpg)
+*Caption*
+
+![](images/IMG_20261206_085809_261.jpg)
+*Caption*
+
+![](images/IMG_20261206_085829_252.jpg)
+*Caption*
+
+![](images/IMG_20261206_085951_734.jpg)
+*Caption*
+
+![](images/IMG_20261206_090101_846.jpg)
+*Caption*
+
+![](images/IMG_20261206_090307_668.jpg)
+*Caption*
+
+![](images/IMG_20261206_090315_431.jpg)
+*Caption*
+
+![](images/IMG_20261206_090331_554.jpg)
+*Caption*
+
+![](images/IMG_20261206_090338_622.jpg)
+*Caption*
+
+![](images/IMG_20261206_090649_658.jpg)
+*Caption*
+
+![](images/IMG_20261206_091918_602.jpg)
+*Caption*
+
+![](images/IMG_20261206_102721_095.jpg)
+*Caption*
 
 ## License
 
