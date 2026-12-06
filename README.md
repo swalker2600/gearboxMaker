@@ -49,7 +49,7 @@ case 120 mm diameter x 98.2 mm).
 | 8 mm output shaft, at least 51.3 mm to the outside of the case top | 1 |
 | M3 x 8 socket head screws and nuts (hubs) | 8 each |
 | M3 x 25 or x 30 socket head screws (case, self-tapping into the bottom) | 5 |
-| M5 socket head screws (motor; 2.4 mm plus thread depth in the motor) | 4 |
+| M5 socket head screws (motor; 9.5 mm plus thread depth in the motor) | 4 |
 
 The input shaft is the motor shaft. It needs 28.7 mm from the mounting face to
 reach the input hub and 44.4 mm to fill it. It should be round where it passes

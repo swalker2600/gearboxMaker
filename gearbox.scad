@@ -38,8 +38,7 @@ motor_hole_r     = 20;        // motor_hole_r: Motor hole radius from the input 
 motor_hole_angle = 0;         // motor_hole_angle: Angle of the first motor hole, degrees
 motor_hole_d     = 5.5;       // motor_hole_d: Motor screw clearance hole diameter (M5), mm
 motor_cbore_d    = 9.5;       // motor_cbore_d: Motor screw head counterbore diameter, mm
-motor_head_h     = 5;         // motor_head_h: Motor screw head height (M5 socket head), mm
-motor_head_below = 7.3;       // motor_head_below: Depth of the screw head top below the inside floor, mm
+motor_head_h     = 5.2;       // motor_head_h: Motor screw head counterbore depth (5 mm M5 socket head + 0.2 mm clearance), mm
 motor_seat_t     = 2.4;       // motor_seat_t: Minimum material between screw head and motor face, mm
 
 // ---------------- Axial spacers ----------------
@@ -409,6 +408,16 @@ pocket_d   = bearing_od + bearing_fit;  // pocket_d: Bearing pocket diameter, mm
 seal_pocket_d = seal_od + seal_fit;  // seal_pocket_d: Shaft seal pocket diameter, mm
 end_t      = max(bearing_w + case_wall,  // end_t: Thickness of the case top end, mm
                  bearing_w + race_relief_h + seal_web + seal_w);
+// Clearance from the counterbore at q to the nearest bearing pocket, mm
+function motor_pocket_gap(q) =
+    min([for (j = [0 : stage_count - 1])
+             norm(q - shaft_pos(j)) - (motor_cbore_d + pocket_d) / 2]);
+motor_overlap = motor_hole_count > 0 &&  // motor_overlap: true if a motor screw counterbore comes within 1 mm of a bearing pocket
+                min([for (k = [0 : motor_hole_count - 1])
+                         motor_pocket_gap(motor_hole_pos(k))]) < 1;
+// Screw heads that run into a bearing pocket sit below the bearing; otherwise
+// the head top is flush with the inside floor.
+motor_head_below = motor_overlap ? bearing_w : 0;  // motor_head_below: Depth of the screw head top below the inside floor, mm
 motor_cbore_depth = motor_head_below + motor_head_h;  // motor_cbore_depth: Motor screw counterbore depth from the inside floor, mm
 bottom_t   = motor_hole_count > 0  // bottom_t: Thickness of the case bottom floor, mm
                  ? max(end_t, motor_cbore_depth + motor_seat_t)
@@ -566,12 +575,8 @@ module motor_holes() {
     if (motor_hole_count > 0)
         for (k = [0 : motor_hole_count - 1]) {
             q = motor_hole_pos(k);  // q: XY position of motor hole k
-            assert(motor_hole_r - motor_cbore_d / 2 >= pocket_d / 2 + 1,
-                   "Motor screw heads are too close to the input bearing pocket");
-            for (j = [1 : stage_count - 1])
-                assert(norm(q - shaft_pos(j)) >= (motor_cbore_d + pocket_d) / 2 + 1,
-                       str("Motor hole hits the bearing pocket of shaft ", j,
-                           "; change motor_hole_angle or motor_hole_r"));
+            assert(motor_hole_r - motor_cbore_d / 2 >= seal_pocket_d / 2 + 1,
+                   "Motor screw heads hit the input shaft seal pocket; increase motor_hole_r");
             for (b = [0 : stage_count - 1])
                 assert(norm(q - bolt_r * [cos(bolt_angle(b)), sin(bolt_angle(b))])
                            >= (motor_cbore_d + case_post_d) / 2,
@@ -898,6 +903,11 @@ for (j = [1 : stage_count - 1])
              plate_z1 - end_play / 2 - stage_z(j) - fw, " mm"));
 echo(str("Actual side wall thickness: ", case_r_out - case_r_in, " mm"));
 echo(str("Bottom floor thickness: ", bottom_t, " mm"));
+if (motor_hole_count > 0)
+    echo(str("Motor screw counterbores ",
+             motor_overlap ? "overlap a bearing pocket: heads sit below the bearings, "
+                           : "clear the bearing pockets: ",
+             "counterbore depth ", motor_cbore_depth, " mm"));
 if (motor_reach_r > gear_reach_r)
     echo(str("Case enlarged to fit the motor holes: diameter +",
              2 * (motor_reach_r - gear_reach_r), " mm"));
