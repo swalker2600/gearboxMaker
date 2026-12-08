@@ -250,9 +250,17 @@ inner_z = (stage_count - 2) * pitch_z;  // inner_z: Nominal Z of the next-to-las
 
 // Between the input pinion and output gear:
 // neck_h + input hub + bearing_space + output hub.
-hub_h = max(hub_min_h,        // hub_h: Clamp hub height, mm
-            hub_fits_beside ? (inner_z + gap - bearing_space - neck_h) / 2
-                            : inner_z + hub_axial_clr - bearing_space - neck_h);
+hub_h_base = max(hub_min_h,   // hub_h_base: Clamp hub height before the check below, mm
+                 hub_fits_beside ? (inner_z + gap - bearing_space - neck_h) / 2
+                                 : inner_z + hub_axial_clr - bearing_space - neck_h);
+// With few stages the next-to-last stage has to be lifted above the middle
+// section (see upper_z). The output stage sits on top of the output hub, so
+// the hubs must then be tall enough to leave a full gap above that lifted stage.
+hub_lifted = hub_fits_beside &&  // hub_lifted: true if the next-to-last stage is lifted above the middle section
+             inner_z < fw + neck_h + hub_h_base + hub_gap + middle_t + middle_clr;
+hub_h = hub_lifted  // hub_h: Clamp hub height, mm
+            ? max(hub_h_base, fw + gap + middle_clr - hub_gap)
+            : hub_h_base;
 
 last_gap = max(gap,           // last_gap: Gap setting that fixes the Z of the output stage, mm
                hub_fits_beside ? 0 : hub_h + hub_axial_clr,
