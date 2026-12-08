@@ -3,6 +3,8 @@
 A configurable, 3D-printable, multi-stage herringbone gearbox in OpenSCAD.
 The shafts sit on a circle, so the input and output shafts are in line.
 
+<img src="images/IMG_20261208_042314_679.jpg" alt="Finished gearbox with motor" width="400">
+
 > **Status:** I've printed a working 5-stage 15:1 gearbox with open sides.
 > Preview every part in OpenSCAD and print the fit test before a full build.
 
