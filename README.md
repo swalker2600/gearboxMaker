@@ -3,7 +3,7 @@
 A configurable, 3D-printable, multi-stage herringbone gearbox in OpenSCAD.
 The shafts sit on a circle, so the input and output shafts are in line.
 
-> **Status:** work in progress. Clearances have been checked by calculation.
+> **Status:** I've printed a working 5-stage 15:1 gearbox with open sides.
 > Preview every part in OpenSCAD and print the fit test before a full build.
 
 ## Requirements
@@ -26,10 +26,11 @@ Open `gearbox.scad`, set `part`, render and export.
 | `"mount_assembly"` | Preview of the gearbox in its mount on a board |
 
 Every setting has a comment label in the file. The OpenSCAD console lists
-spacer lengths, shaft lengths and screw lengths for your settings.
+gear ratio, spacer lengths, shaft lengths and screw lengths when building (F5/F6).
 
 ## Features
 
+- You choose the number of gear teeth, number of stages (3+), gear thickness, etc., and it builds you a complete gearbox.
 - Herringbone gears; intermediate pairs print as one part
 - Split clamp hubs on the input and output gears, with two screws per side when tall enough
 - Optional D bores for the input and output shafts
@@ -62,6 +63,9 @@ reach the input hub and 44.4 mm to fill it. It should be round where it passes
 through the seal.
 
 ## Build guide
+
+I used Tinmorry PETG-GF (glass fiber PETG) because it works well and doesn't cost
+too much.  You can use anything you want.
 
 Get all the bearings pressed in. They should fit snugly so they won't fall out
 while you put it together. If your pockets are oversized, a dab of CA glue can help.
@@ -103,8 +107,17 @@ together much more easily than I expected, in 5-10 minutes, because all the
 parts were prepped correctly.
 
 I printed my case with `open_sides = true`, which makes the hub screws easy to
-reach. With closed sides, turn the shaft until the hub screws line up with the
+reach and used less material.  The motor mount was designed to cover the sides.
+It allows easy access to the gears (so you can grease and inspect them) and still
+keeps them covered so things (dirt/fingers) don't get in there.
+
+With closed sides, turn the shaft until the hub screws line up with the
 6 mm access holes in the side wall and reach them with a long 2.5 mm hex driver.
+
+Once you get it all together, run the motor/gearbox for a while to break in the
+gears.  Make sure all the hubs are tight enough so that nothing slips under load.
+Once it's running smoothly and you have load tested it, lube the gears with
+grease.  I used food-grade silicone grease because it doesn't smell or stain.
 
 ### Shafts
 
@@ -112,12 +125,22 @@ I made the shafts from one 400 mm linear rod: four 82 mm pieces, plus about
 70 mm left over for the output shaft. I cut them with a 1/16" abrasive cutoff
 wheel in an angle grinder (hardened rod is hard on a carbide cold saw blade).
 To chamfer the ends, I chucked each shaft in a drill, spun it slowly and pushed
-it against the spinning angle grinder in my other hand. Check each one slides
-into a bearing as you go, and take your time with this step.
+it against the spinning angle grinder in my other hand (you can use a bench
+grinder too). Check each one slides into a bearing as you go, and take your time
+with this step.  You can also set `shaft_length` to
+use a fixed shaft length if you have precut shafts of the minimum length or
+longer.
 
 The finished gearbox runs smoothly and quietly. Herringbone gears make less
-noise than spur gears, and printed ones cost the same. If you want spur gears,
-set the helix angle to 0 (`ha = 0`).
+noise than spur gears, and printed ones cost the same, but if you really want
+spur gears, set the helix angle to 0 (`ha = 0`).
+
+I wanted the input and output shafts in line because I don't like offset shafts.
+To get the shafts in line I had to lay out the shafts in a circle with the first
+and last shaft at the same position.  This is why you can't have less than three
+stages.  The input and output shafts are in line with each other, but offset from the center of the case.  This creates
+a concentric system that allows you to adjust the shaft height by rotating the
+gearbox inside the mount.
 
 ### Mount
 
