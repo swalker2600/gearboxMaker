@@ -200,6 +200,13 @@ mount_wood_inset = 8;           // mount_wood_inset: Wood screw distance from th
 // input and output shafts aligned, which the hub layout depends on.
 arc_step_deg = 360/stage_count;  // arc_step_deg: Angle between successive shafts around the circle, degrees
 
+// ---------------- Torque estimate ----------------
+// Printed with the gears flat, the teeth bend in the layer plane, so use the
+// filament's XY values. Defaults are typical printed PETG-GF datasheet values.
+mat_tensile  = 46;            // mat_tensile: Printed tensile strength in the layer plane (XY), MPa
+mat_flexural = 78;            // mat_flexural: Printed flexural strength in the layer plane (XY), MPa
+mat_safety   = 3;             // mat_safety: Divides mat_tensile for the continuous torque rating (fatigue, heat)
+
 $fn = 64;                     // $fn: Number of facets used for circles
 
 // ---------------- Validation ----------------
@@ -1158,6 +1165,36 @@ echo(str("Shafts: ", stage_count + 1));
 echo(str("Center distance per stage: ", cd, " mm"));
 echo(str("Arc radius: ", arc_radius, " mm"));
 echo(str("Total reduction: ", total_ratio, " : 1"));
+
+// Lewis tooth bending estimate for the last stage, which carries the most
+// torque. Both gears in a mesh share the same tooth force, so the one with the
+// smaller form factor sets the limit. Helical teeth use the virtual tooth
+// count teeth / cos(ha)^3. Form factors are for 20 degree full depth teeth,
+// load at the tip (Shigley, Table 14-2); assumes one tooth carries the load,
+// which the herringbone overlap makes conservative. Shock loads, print error
+// and heat lower the real limit.
+lewis_table = [[12, 0.245], [13, 0.261], [14, 0.277], [15, 0.290], [16, 0.296],
+               [17, 0.303], [18, 0.309], [19, 0.314], [20, 0.322], [21, 0.328],
+               [22, 0.331], [24, 0.337], [26, 0.346], [28, 0.353], [30, 0.359],
+               [34, 0.371], [38, 0.384], [43, 0.397], [50, 0.409], [60, 0.422],
+               [75, 0.435], [100, 0.447], [150, 0.460], [300, 0.472], [400, 0.480],
+               [100000, 0.485]];
+function lewis_y(teeth) = lookup(teeth / pow(cos(ha), 3), lewis_table);
+tooth_y = min(lewis_y(pinion_teeth), lewis_y(driven_teeth));  // tooth_y: Lewis form factor of the weaker gear in a mesh
+tooth_force_per_mpa = fw * m * tooth_y;  // tooth_force_per_mpa: Tooth force per MPa of root stress, N
+output_pitch_r = m * driven_teeth / (2 * cos(ha));  // output_pitch_r: Pitch radius of the output gear, mm
+function output_torque(stress) = stress * tooth_force_per_mpa * output_pitch_r / 1000;  // N m
+nm_to_ftlb = 0.737562;        // nm_to_ftlb: Foot-pounds per newton metre
+function r2(x) = round(x * 100) / 100;  // Rounds to 2 decimal places
+// Torque t in N m as "x N m (y ft-lb)"
+function nm_ftlb(t) = str(r2(t), " N m (", r2(t * nm_to_ftlb), " ft-lb)");
+echo(str("Estimated output torque (Lewis, teeth only, collars assumed not to slip): break ",
+         nm_ftlb(output_torque(mat_tensile)), " to ", nm_ftlb(output_torque(mat_flexural)),
+         ", continuous ", nm_ftlb(output_torque(mat_tensile / mat_safety))));
+echo(str("Same at the motor shaft: break ",
+         nm_ftlb(output_torque(mat_tensile) / total_ratio), " to ",
+         nm_ftlb(output_torque(mat_flexural) / total_ratio), ", continuous ",
+         nm_ftlb(output_torque(mat_tensile / mat_safety) / total_ratio)));
 echo(str("Hub height: ", hub_h, " mm"));
 echo(str("Space between hubs: ", bearing_space, " mm"));
 echo(str("Gaps between stages: ",
