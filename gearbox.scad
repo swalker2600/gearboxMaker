@@ -56,7 +56,7 @@ directions for assembly:
 */
 
 // ---------------- Configuration ----------------
-part = "mount";            // part: What to generate: "assembly", "print" (gears), "case" (all three), "case_bottom", "case_middle", "case_top", "test", "mount", "mount_assembly"
+part = "mount";            // part: What to generate: "assembly", "print" (gears), "case" (all three), "case_bottom", "case_middle", "case_top", "test", "mount", "mount_assembly", "output_gear"
 show_case = true;             // show_case: Show the translucent case in the assembly view
 
 stage_count = 5;              // stage_count: Number of gear meshes (reduction stages); shafts = stage_count + 1
@@ -126,6 +126,29 @@ nut_clr       = 0.2;          // nut_clr: Extra width added to nut pockets, mm
 max_screw_rows = 2;           // max_screw_rows: Maximum hub screws stacked on each side of the shaft
 hub_min_wall   = 0.7;         // hub_min_wall: Minimum wall above, below and between stacked hub screws, mm
 seat_y        = 2.8;          // seat_y: Distance from hub split plane to screw head and nut seats, mm
+
+// ---------------- Bolt-on metal output hub ----------------
+// Replaces the printed split hub on the output gear with a metal flange hub.
+// Only the output gear changes. The next shaft's large gear runs only `gap`
+// below the output gear, so nothing wide may stick out under it: the flange
+// and the screw heads sit in a pocket in the bottom of the gear, and the
+// screws self-tap up into the gear. M3 flat head screws sink into the
+// flange's M4 holes and stand less than 1 mm proud of it. The boss hangs below, in the space the
+// printed hub used, with its grub screws clear of the gear.
+output_metal_hub = false;     // output_metal_hub: true = output gear takes a bolt-on metal flange hub instead of the printed split hub
+mhub_flange_d  = 32;          // mhub_flange_d: Metal hub flange diameter, mm
+mhub_flange_t  = 3;           // mhub_flange_t: Metal hub flange thickness, mm
+mhub_boss_d    = 16;          // mhub_boss_d: Metal hub boss (shaft collar) diameter, mm
+mhub_boss_h    = 10;          // mhub_boss_h: Metal hub boss height from the flange, mm
+mhub_bolt_r    = 12;          // mhub_bolt_r: Metal hub bolt circle radius, mm
+mhub_bolts     = 4;           // mhub_bolts: Number of metal hub bolts
+mhub_screw_m   = 3;           // mhub_screw_m: Screw size (3 = M3, 4 = M4), mm
+mhub_tap_d     = 2.8;         // mhub_tap_d: Holes in the gear that the screws self-tap into (2.8 for M3, 3.2 for M4), mm
+mhub_flat_head = true;        // mhub_flat_head: true = flat (countersunk) head screws, whose length includes the head
+mhub_head_d    = 6;           // mhub_head_d: Screw head diameter (M3 flat head 6, M4 socket head 7), mm
+mhub_head_h    = 1;           // mhub_head_h: How far the screw heads stand below the flange (M3 flat head in an M4 hole about 1, M4 socket head 4), mm
+mhub_grub_z    = 5;           // mhub_grub_z: Grub screw center below the flange face, mm
+mhub_clr       = 0.3;         // mhub_clr: Radial clearance around the flange and boss, mm
 
 // ---------------- Case ----------------
 case_wall      = 4.8;         // case_wall: Case side wall, and floor outside the end bearing pockets, mm
@@ -447,9 +470,79 @@ module input_gear() {
 // Output gear with the fixed half of its hub underneath.
 module output_gear() {
     last = stage_count - 1;  // last: index of the output stage
-    gear(driven_teeth, shaft_pos(stage_count), stage_z(last),
-         driven_helix(last), driven_phase(last), out_flat, hub_angle(stage_count));
-    hub_part(stage_count, stage_z(last) - hub_h, -1, out_flat);
+    if (output_metal_hub)
+        metal_hub_gear();
+    else {
+        gear(driven_teeth, shaft_pos(stage_count), stage_z(last),
+             driven_helix(last), driven_phase(last), out_flat, hub_angle(stage_count));
+        hub_part(stage_count, stage_z(last) - hub_h, -1, out_flat);
+    }
+}
+
+// Metal hub layout, measured up from the bottom face of the output gear.
+mhub_pocket = mhub_flange_t + mhub_head_h + 0.2;  // mhub_pocket: Depth of the flange and screw head pocket in the bottom of the output gear, mm
+mhub_thread = fw - mhub_pocket;  // mhub_thread: Gear material above the pocket that the screws thread into, mm
+// Longest even screw length that ends 0.5 mm inside the top of the gear.
+// Flat head lengths are measured from the top of the head.
+mhub_screw  = 2 * floor((mhub_flange_t + mhub_thread - 0.5
+                         + (mhub_flat_head ? mhub_head_h : 0)) / 2);  // mhub_screw: Screw length to use, mm
+mhub_below  = mhub_boss_h - (mhub_head_h + 0.2);  // mhub_below: How far the boss reaches below the output gear, mm
+mhub_grub_below = mhub_grub_z - (mhub_head_h + 0.2);  // mhub_grub_below: Grub screw center below the output gear, mm
+
+module metal_hub_checks() {
+    assert(mhub_thread >= 4,
+           str("Only ", mhub_thread, " mm of gear left for the screws to thread into"));
+    assert(mhub_flange_d / 2 + mhub_clr + 1.5 <= root_r(driven_teeth),
+           "Metal hub pocket cuts into the output gear teeth");
+    assert(stage_z(stage_count - 1) - mhub_below >= mid_z1 + 0.5,
+           "Metal hub boss hits the middle case section");
+}
+
+module metal_hub_gear() {
+    metal_hub_checks();
+    last = stage_count - 1;
+    p = shaft_pos(stage_count);
+    z0 = stage_z(last);  // z0: Z of the bottom face of the output gear
+    difference() {
+        gear(driven_teeth, p, z0, driven_helix(last), driven_phase(last));
+        translate([p.x, p.y, 0]) {
+            // Flange and screw head pocket.
+            translate([0, 0, z0 - 1])
+                cylinder(d = mhub_flange_d + 2 * mhub_clr, h = mhub_pocket + 1, $fn = 120);
+            // Shaft.
+            translate([0, 0, z0 - 1]) cylinder(d = bore_d, h = fw + 2);
+            // Self-tapping screw holes.
+            for (k = [0 : mhub_bolts - 1])
+                rotate(hub_angle(stage_count) + 45 + k * 360 / mhub_bolts)
+                    translate([mhub_bolt_r, 0, z0 - 1])
+                        cylinder(d = mhub_tap_d, h = fw + 2, $fn = 32);
+        }
+    }
+}
+
+// Preview of the metal hub and screws in place.
+module metal_hub_ghost() {
+    last = stage_count - 1;
+    p = shaft_pos(stage_count);
+    fz = stage_z(last) + mhub_pocket;  // fz: Z of the flange face against the gear
+    translate([p.x, p.y, 0]) {
+        color("silver") difference() {
+            union() {
+                translate([0, 0, fz - mhub_flange_t]) cylinder(d = mhub_flange_d, h = mhub_flange_t, $fn = 96);
+                translate([0, 0, fz - mhub_flange_t - mhub_boss_h])
+                    cylinder(d = mhub_boss_d, h = mhub_boss_h + 0.01, $fn = 64);
+            }
+            translate([0, 0, fz - mhub_flange_t - mhub_boss_h - 1])
+                cylinder(d = shaft_d, h = mhub_boss_h + mhub_flange_t + 2);
+        }
+        color("dimgray") for (k = [0 : mhub_bolts - 1])
+            rotate(hub_angle(stage_count) + 45 + k * 360 / mhub_bolts) translate([mhub_bolt_r, 0, 0]) {
+                translate([0, 0, fz - mhub_flange_t - mhub_head_h])
+                    cylinder(d = mhub_head_d, h = mhub_head_h, $fn = 24);
+                translate([0, 0, fz - mhub_flange_t - (mhub_flat_head ? mhub_head_h : 0)])
+                    cylinder(d = mhub_screw_m, h = mhub_screw);
+            }
+    }
 }
 
 // Spacer tube on the shaft at position p, from z0 to z1.
@@ -490,7 +583,7 @@ module bottom_spacer(j) {
 }
 
 module input_cap()  { hub_part(0, input_hub_z, 1, in_flat); }
-module output_cap() { hub_part(stage_count, stage_z(stage_count - 1) - hub_h, 1, out_flat); }
+module output_cap() { if (!output_metal_hub) hub_part(stage_count, stage_z(stage_count - 1) - hub_h, 1, out_flat); }
 
 // ---------------- Gear train ----------------
 module gear_train() {
@@ -501,6 +594,7 @@ module gear_train() {
     }
     output_gear();
     color("orange") { input_cap(); output_cap(); }
+    if (output_metal_hub) metal_hub_ghost();
 }
 
 // ---------------- Case ----------------
@@ -1126,6 +1220,14 @@ module case_layout() {
 }
 
 // ---------------- Print layout ----------------
+// Output gear on the bed, flipped so the printed hub or the metal hub
+// pocket faces up.
+module print_output_gear() {
+        translate([0, 0, stage_z(stage_count - 1) + fw]) rotate([180, 0, 0])
+            translate([-shaft_pos(stage_count).x, -shaft_pos(stage_count).y, 0])
+                output_gear();
+}
+
 // Back row: bottom spacers (shortest is a thin washer).
 // Middle row: compound gears, large gear on the bed.
 // Front row: input pinion and output gear with hubs up, plus both caps
@@ -1145,14 +1247,11 @@ module print_layout() {
     translate([0, 0, 0])
         translate([-shaft_pos(0).x, -shaft_pos(0).y, 0]) input_gear();
 
-    // Output gear, flipped so its hub points up.
-    translate([cell, 0, 0])
-        translate([0, 0, stage_z(stage_count - 1) + fw]) rotate([180, 0, 0])
-            translate([-shaft_pos(stage_count).x, -shaft_pos(stage_count).y, 0])
-                output_gear();
+    // Output gear.
+    translate([cell, 0, 0]) print_output_gear();
 
     // Caps: input, then output, split face down.
-    for (k = [0, 1])
+    for (k = [0 : output_metal_hub ? 0 : 1])
         translate([2 * cell + k * (2 * hub_r + 4), 0, 0])
             print_cap(k == 0 ? in_flat : out_flat);
 }
@@ -1228,6 +1327,12 @@ echo(str("Motor shaft length from mounting face: ", input_hub_z - case_z0,
          " mm to reach the input pinion hub, ", input_hub_z + hub_h - case_z0,
          " mm to fill it"));
 echo(str("Hub screws per side: ", screw_rows));
+if (output_metal_hub)
+    echo(str("Metal output hub: flange and screw head pocket ", mhub_pocket,
+             " mm deep in the bottom of the output gear, ", mhub_thread, " mm of gear to thread into; ",
+             mhub_bolts, " x M", mhub_screw_m, "x", mhub_screw, mhub_flat_head ? " flat head" : "",
+             " screws (heads ", mhub_head_h, " mm below the flange); boss reaches ",
+             mhub_below, " mm below the gear, grub screws ", mhub_grub_below, " mm below it"));
 echo(str("Hub hardware: ", 4 * screw_rows, " x M3x8 socket head screws and nuts"));
 echo(str("Longest case screw that will not stick out: ", case_screw_max,
          " mm under the head; longest 5 mm size: M3x", case_screw_std));
@@ -1262,6 +1367,8 @@ else if (part == "case_middle")
     print_case_middle();
 else if (part == "case_top")
     print_case_top();
+else if (part == "output_gear")
+    print_output_gear();
 else if (part == "mount")
     print_mount();
 else if (part == "mount_assembly")
