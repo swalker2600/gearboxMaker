@@ -144,6 +144,9 @@ stages.  The input and output shafts are in line with each other, but offset fro
 a concentric system that allows you to adjust the shaft height by rotating the
 gearbox inside the mount.
 
+Update:
+With high gear ratios the output shaft produces a lot of torque and the friction between the shaft and split hub may not be enough to hold.  The only gear you need to worry about is the output gear.  All the other gears pairs are printed as a single part that spins freely with the shaft.  The solution is to buy metal hubs and use the output_metal_hub=true option.  Print the output gear solid and then attach the metal hub to the gear with some M3 screws.  The metal hub has steel grub screws that bite into the the shaft.  Take a grinder and grind a flat spot on your shaft where the grub screw will touch.  The flat shaft and steel grub screws will fix the gear to the shaft so that it can't slip.  The weakest point just became the strongest, and your motor will stall or a gear will break.
+
 ### Mount
 
 `part = "mount"` makes a split clamp ring that slides over the case and screws
