@@ -51,12 +51,13 @@ directions for assembly:
     
     The finished gearbox ran smoothly and quietly.  Herringbone gears make less noise than spur 
     gears and since we are 3d printing them they cost the same.  If you really want spur gears just set the helix angle to 0 (config option ha=0).
-    
-  
+
+Changes:
+    Added an option to put metal hubs inside the output gear (output_metal_hub=true).  At the 15:1 gear ratio the output drive was slipping on the shaft with the 3d printed split hub. I attached the steel hub with flat head M3 screws.  I then took an angle grinder and ground a flat side on the 8mm output shaft.  The steel hub grips the flat side of the shaft with a steel grub screw. It's a much stronger connection the split hub that relied on friction alone.  The motor now stalls before the output shaft slips.  The flange on the steel hub is 3mm thick and that thickness is counter sunk into the gear.  With a gear thickness (fw) of 12mm that left 8-9mm of material for the M3 screws to self tap into. I printed the output gear soild (100% concentric infill)
 */
 
 // ---------------- Configuration ----------------
-part = "mount";            // part: What to generate: "assembly", "print" (gears), "case" (all three), "case_bottom", "case_middle", "case_top", "test", "mount", "mount_assembly", "output_gear"
+part = "print";            // part: What to generate: "assembly", "print" (gears), "case" (all three), "case_bottom", "case_middle", "case_top", "test", "mount", "mount_assembly", "output_gear"
 show_case = true;             // show_case: Show the translucent case in the assembly view
 
 stage_count = 5;              // stage_count: Number of gear meshes (reduction stages); shafts = stage_count + 1
@@ -135,7 +136,7 @@ seat_y        = 2.8;          // seat_y: Distance from hub split plane to screw 
 // screws self-tap up into the gear. M3 flat head screws sink into the
 // flange's M4 holes and stand less than 1 mm proud of it. The boss hangs below, in the space the
 // printed hub used, with its grub screws clear of the gear.
-output_metal_hub = false;     // output_metal_hub: true = output gear takes a bolt-on metal flange hub instead of the printed split hub
+output_metal_hub = true;     // output_metal_hub: true = output gear takes a bolt-on metal flange hub instead of the printed split hub
 mhub_flange_d  = 32;          // mhub_flange_d: Metal hub flange diameter, mm
 mhub_flange_t  = 3;           // mhub_flange_t: Metal hub flange thickness, mm
 mhub_boss_d    = 16;          // mhub_boss_d: Metal hub boss (shaft collar) diameter, mm
